@@ -349,7 +349,10 @@ class WorkshopCatalog {
     if (!m.supported) return 'workshop_unsupported_kind';
     if (m.kind == 'companion' && !features.companion) return 'workshop_companion_disabled';
     if (blocked(m.kind, m.id, m.version)) return 'workshop_version_withdrawn';
-    final installedApp = WorkshopVersion.tryParse(appVersion.split('+').first);
+    final versionName = appVersion.split('+').first;
+    final installedApp = WorkshopVersion.tryParse(
+      RegExp(r'^(\d+\.\d+\.\d+)[A-Za-z]+$').firstMatch(versionName)?.group(1) ?? versionName,
+    );
     if (installedApp == null) return 'workshop_app_version_unknown';
     if (installedApp.compareTo(WorkshopVersion.tryParse(m.minApp)!) < 0) return 'workshop_min_app';
     // The server may take larger uploads than this build: such an entry waits
