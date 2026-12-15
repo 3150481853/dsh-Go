@@ -79,8 +79,12 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   double get openingSign => 1;
 
   /// 关着时,朝拉开方向滑了 [distance] 是否够表态(已过 [_slop])。
+  ///
+  /// 和 [QuickPanelDragRecognizer] 同一阈值:用 `computeHitSlop` 与内部横向
+  /// `Scrollable` 对齐比较,而事件先发给更靠里的识别器,所以手指下有可横滑的
+  /// 表格/代码块时一定是它们先赢,抽屉不会抢走横向滚动。
   @protected
-  bool opensAfter(double distance, PointerDeviceKind kind) => true;
+  bool opensAfter(double distance, PointerDeviceKind kind) => distance > computeHitSlop(kind, gestureSettings);
 
   /// 手势结束([PointerUpEvent] 或 [PointerCancelEvent])时交给 [onEnd] 的速度。
   @protected
