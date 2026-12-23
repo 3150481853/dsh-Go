@@ -205,7 +205,8 @@ class DshRemoteRelayBackend
   }
 
   @override
-  Future<bool> probe(DshClient client) => client.remoteCarrier?.probe() ?? Future.value(true);
+  Future<bool> probe(DshClient client) =>
+      client.remoteCarrier?.probe(timeout: const Duration(seconds: 2)) ?? Future.value(true);
 
   @override
   RelayPath? pathOf(DshClient client) {
