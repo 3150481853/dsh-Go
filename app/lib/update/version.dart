@@ -4,7 +4,7 @@
 /// `pubspec.yaml` (`1.2.0+7` → versionName `1.2.0`, versionCode 7). A leading
 /// `v` (git tag) is accepted; a missing patch reads as `.0`.
 class AppVersion implements Comparable<AppVersion> {
-  const AppVersion(this.major, this.minor, this.patch, {this.preRelease = const [], this.build});
+  const AppVersion(this.major, this.minor, this.patch, {this.preRelease = const [], this.build, this.suffix = ''});
 
   final int major;
   final int minor;
@@ -16,30 +16,35 @@ class AppVersion implements Comparable<AppVersion> {
   /// Numeric build number (Android versionCode); null when absent or not a number.
   final int? build;
 
-  static final _pattern = RegExp(r'^[vV]?(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$');
+  /// Local rebuild suffix after the version number, e.g. `1.9.2jn` → `jn`. A
+  /// suffixed build sorts after the same upstream release.
+  final String suffix;
+
+  static final _pattern = RegExp(r'^[vV]?(\d+)\.(\d+)(?:\.(\d+))?([A-Za-z]+)?(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$');
 
   static AppVersion? tryParse(String? input) {
     final m = _pattern.firstMatch(input?.trim() ?? '');
     if (m == null) return null;
-    final pre = m.group(4);
+    final pre = m.group(5);
     if (pre != null && pre.split('.').any((p) => p.isEmpty)) return null;
     return AppVersion(
       int.parse(m.group(1)!),
       int.parse(m.group(2)!),
       int.parse(m.group(3) ?? '0'),
       preRelease: pre == null ? const [] : pre.split('.'),
-      build: int.tryParse(m.group(5) ?? ''),
+      build: int.tryParse(m.group(6) ?? ''),
+      suffix: m.group(4) ?? '',
     );
   }
 
   /// Same version with [build] replaced (the native versionCode).
-  AppVersion withBuild(int? build) => AppVersion(major, minor, patch, preRelease: preRelease, build: build);
+  AppVersion withBuild(int? build) => AppVersion(major, minor, patch, preRelease: preRelease, build: build, suffix: suffix);
 
   bool get isPreRelease => preRelease.isNotEmpty;
 
   /// `1.3.0-beta.2`, without the build number: what release names and asset
   /// file names use.
-  String get name => '$major.$minor.$patch${isPreRelease ? '-${preRelease.join('.')}' : ''}';
+  String get name => '$major.$minor.$patch$suffix${isPreRelease ? '-${preRelease.join('.')}' : ''}';
 
   /// Semver precedence (a pre-release sorts before its release). Build numbers
   /// only break a tie when both sides have one: a tag `v1.2.0` is the same
@@ -51,6 +56,8 @@ class AppVersion implements Comparable<AppVersion> {
     }
     final pre = _comparePreRelease(preRelease, other.preRelease);
     if (pre != 0) return pre;
+    final tail = suffix.compareTo(other.suffix);
+    if (tail != 0) return tail;
     if (build != null && other.build != null) return build!.compareTo(other.build!);
     return 0;
   }
